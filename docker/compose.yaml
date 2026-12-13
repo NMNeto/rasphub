@@ -1,0 +1,10 @@
+services:
+  portal:
+    image: nginx:alpine
+    container_name: rasphub-portal
+    network_mode: host
+    volumes:
+      - /data/rasphub/web:/usr/share/nginx/html:ro
+      - /etc/rasphub/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - /etc/rasphub/htpasswd:/etc/nginx/rasphub.htpasswd:ro
+    restart: unless-stopped

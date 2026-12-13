@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Daily full system update. Does NOT reboot by default.
+# Set RASPHUB_AUTO_REBOOT=1 in the service to enable automatic reboot.
+set -uo pipefail
+
+LOG=/var/log/rasphub-auto-update.log
+LOCK=/run/rasphub-auto-update.lock
+PENDING=/var/lib/rasphub/reboot-pending
+AUTO_REBOOT="${RASPHUB_AUTO_REBOOT:-0}"
+
+exec 9>"$LOCK"
+if ! flock -n 9; then
+  echo "[$(date -Is)] another run is in progress; exiting" >>"$LOG"
+  exit 0
+fi
+
+export DEBIAN_FRONTEND=noninteractive
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+log() { echo "[$(date -Is)] $*" >>"$LOG"; }
+
+log "=== update start ==="
+
+apt-get clean >>"$LOG" 2>&1 || true
+dpkg --configure -a >>"$LOG" 2>&1 || true
+
+if ! apt-get update -o Acquire::Retries=3 -o DPkg::Lock::Timeout=600 >>"$LOG" 2>&1; then
+  log "apt-get update FAILED; aborting without reboot"
+  exit 1
+fi
+
+if ! apt-get -y -o DPkg::Lock::Timeout=600 \
+      -o Acquire::Retries=3 \
+      -o Dpkg::Options::="--force-confdef" \
+      -o Dpkg::Options::="--force-confold" \
+      full-upgrade >>"$LOG" 2>&1; then
+  log "full-upgrade FAILED; trying dpkg --configure -a"
+  dpkg --configure -a >>"$LOG" 2>&1 || true
+  log "aborting without reboot"
+  exit 1
+fi
+
+apt-get -y autoremove --purge >>"$LOG" 2>&1 || true
+apt-get -y autoclean >>"$LOG" 2>&1 || true
+log "update finished"
+
+NEED=0
+
+if [ -f /run/reboot-required ]; then
+  NEED=1
+  log "reboot-required present"
+fi
+
+NEWEST=$(ls -1 /boot/vmlinuz-* 2>/dev/null | sed 's|.*/vmlinuz-||; s|+.*||' | sort -V | tail -1)
+RUNNING=$(uname -r | sed 's|+.*||')
+if [ -n "$NEWEST" ] && dpkg --compare-versions "$RUNNING" lt "$NEWEST"; then
+  NEED=1
+  log "installed kernel $NEWEST is newer than running kernel $RUNNING"
+fi
+
+if [ "$NEED" -eq 1 ]; then
+  mkdir -p /var/lib/rasphub
+  if [ "$AUTO_REBOOT" = "1" ]; then
+    log "scheduling reboot in 2 minutes"
+    shutdown -r +2 "RaspHub automatic update: rebooting in 2 minutes" >>"$LOG" 2>&1 \
+      || systemctl reboot >>"$LOG" 2>&1
+  else
+    log "REBOOT PENDING: automatic reboot disabled; reboot manually from the panel or SSH"
+    printf '%s\n' "$(date -Is)" > "$PENDING"
+  fi
+else
+  log "no reboot needed"
+  rm -f "$PENDING"
+fi
+
+log "=== update end ==="

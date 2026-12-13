@@ -1,0 +1,19 @@
+# Runtime configuration (never commit secrets)
+config/rasphub.json
+config/services.json
+web/services.json
+*.local.json
+.env
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Logs
+*.log
+
+# OS/editor
+.DS_Store
+*.swp
+*~

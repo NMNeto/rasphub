@@ -1,0 +1,48 @@
+{
+  "title": "RaspHub",
+  "subtitle": "Servidor da casa",
+  "footer": "Portal servido por nginx · LAN apenas",
+  "groups": [
+    {
+      "name": "Administração",
+      "items": [
+        { "id": "painel", "name": "Painel", "desc": "Área restrita · /painel", "url": "/painel/", "icon": "🔐", "color": "#8b5cf6", "primary": true, "internal": true },
+        { "name": "Portainer", "desc": "Gerenciar Docker · :9443", "url": "https://{host}:9443/", "icon": "🐳", "color": "#13bef9" },
+        { "name": "Pi-hole", "desc": "DNS e bloqueio · :8089/admin", "url": "http://{host}:8089/admin", "icon": "🛡️", "color": "#f60d1a" },
+        { "name": "Webmin", "desc": "Administrar o host · :10000", "url": "https://{host}:10000/", "icon": "🖥️", "color": "#c22f2f" },
+        { "name": "Uptime Kuma", "desc": "Monitoramento · :3001", "url": "http://{host}:3001/", "icon": "📈", "color": "#5cdd8b" },
+        { "name": "Duplicati", "desc": "Backups · :8200", "url": "http://{host}:8200/", "icon": "💾", "color": "#3aa7d8" }
+      ]
+    },
+    {
+      "name": "Mídia",
+      "items": [
+        { "name": "Immich", "desc": "Fotos e vídeos · :2283", "url": "http://{host}:2283/", "icon": "📷", "color": "#ff6b9d" },
+        { "name": "Plex", "desc": "Filmes e séries · :32400", "url": "http://{host}:32400/web", "icon": "🎬", "color": "#e5a00d" },
+        { "name": "Sonarr", "desc": "Séries · :8989", "url": "http://{host}:8989/", "icon": "📺", "color": "#35c5f4" },
+        { "name": "Radarr", "desc": "Filmes · :7878", "url": "http://{host}:7878/", "icon": "🎞️", "color": "#ffc230" },
+        { "name": "Bazarr", "desc": "Legendas · :6767", "url": "http://{host}:6767/", "icon": "💬", "color": "#7c5cff" },
+        { "name": "Jackett", "desc": "Indexadores · :9117", "url": "http://{host}:9117/", "icon": "🔎", "color": "#8bc34a" },
+        { "name": "qBittorrent", "desc": "Torrents · :8080", "url": "http://{host}:8080/", "icon": "⬇️", "color": "#2f6fd0" }
+      ]
+    },
+    {
+      "name": "Ferramentas",
+      "items": [
+        { "name": "Speedtest Tracker", "desc": "Velocidade · :8880", "url": "http://{host}:8880/", "icon": "⚡", "color": "#00b0d8" },
+        { "name": "ScanservJS", "desc": "Digitalização · :8081", "url": "http://{host}:8081/", "icon": "🖨️", "color": "#6c8ebf" },
+        { "name": "Caixa Web", "desc": "Finanças · :9000", "url": "http://{host}:9000/", "icon": "💰", "color": "#22a06b" },
+        { "name": "Artex", "desc": "Aplicação · :8787", "url": "http://{host}:8787/", "icon": "🧾", "color": "#b06ab3" }
+      ]
+    },
+    {
+      "name": "Arquivos & Impressão",
+      "items": [
+        { "name": "Backup", "desc": "\\\\{host}\\Backup · SMB", "url": "smb://{host}/Backup", "icon": "📁", "color": "#f0a23a" },
+        { "name": "Moviez", "desc": "\\\\{host}\\Moviez · SMB", "url": "smb://{host}/Moviez", "icon": "🎥", "color": "#e06c75" },
+        { "name": "FTP", "desc": "Arquivos do host · :21", "url": "ftp://{host}/", "icon": "📂", "color": "#7aa2f7" },
+        { "name": "CUPS", "desc": "Impressão · :631", "url": "http://{host}:631/", "icon": "🖨️", "color": "#9aa5b1" }
+      ]
+    }
+  ]
+}

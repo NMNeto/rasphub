@@ -1,0 +1,13 @@
+[Unit]
+Description=RaspHub daily full system update
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/rasphub-auto-update
+Environment=RASPHUB_AUTO_REBOOT=0
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+TimeoutStartSec=3h

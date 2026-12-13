@@ -1,0 +1,53 @@
+server {
+    listen __PORTAL_PORT__;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+    server_tokens off;
+
+    # Portal (static)
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    # Optional Pi-hole web proxy (rendered by install.sh)
+__PIHOLE_BLOCK__
+
+    # Public reboot-pending state for the portal card
+    location = /reboot-pending.json {
+        proxy_pass http://127.0.0.1:8790/public/reboot-pending;
+        proxy_http_version 1.1;
+        proxy_set_header X-Painel-Token "__TOKEN__";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 10s;
+        add_header Cache-Control "no-store";
+    }
+
+    # Admin API (protected)
+    location /painel/api/ {
+        auth_basic "RaspHub panel";
+        auth_basic_user_file /etc/nginx/rasphub.htpasswd;
+        proxy_pass http://127.0.0.1:8790;
+        proxy_http_version 1.1;
+        proxy_set_header X-Painel-Token "__TOKEN__";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 300s;
+    }
+
+    # Admin UI (protected)
+    location = /painel {
+        return 301 /painel/;
+    }
+
+    location /painel/ {
+        auth_basic "RaspHub panel";
+        auth_basic_user_file /etc/nginx/rasphub.htpasswd;
+        try_files $uri $uri/ =404;
+    }
+
+    add_header X-Content-Type-Options nosniff always;
+}

@@ -1,0 +1,21 @@
+[Unit]
+Description=RaspHub admin API
+After=network-online.target docker.service
+Wants=network-online.target docker.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/rasphub/painel.py
+Environment=RASPHUB_CONFIG=/etc/rasphub/config.json
+Environment=RASPHUB_TOKEN_FILE=/etc/rasphub/token
+Environment=RASPHUB_BIND=127.0.0.1
+Environment=RASPHUB_PORT=8790
+Restart=always
+RestartSec=3
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=full
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

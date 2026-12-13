@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest-painel.json">
+<meta name="theme-color" content="#0d1117">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Painel">
+<title>Painel · RaspHub</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2230; --line:#2a3343;
+    --text:#e6edf3; --muted:#8b98a9; --accent:#4f9cf9; --accent2:#a78bfa;
+    --ok:#3fb950; --warn:#d29922; --bad:#f85149;
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#f3f5f9; --panel:#fff; --panel2:#f7f9fc; --line:#e2e8f0;
+      --text:#0f172a; --muted:#5b6b80; --accent:#2563eb; --accent2:#7c3aed;
+      --ok:#1a7f37; --warn:#9a6700; --bad:#cf222e;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(1100px 460px at 10% -10%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%), var(--bg);
+    color:var(--text);
+    font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    min-height:100vh;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:26px 18px 60px}
+  header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}
+  .left{display:flex;align-items:center;gap:12px;min-width:0}
+  .back{text-decoration:none;color:var(--muted);border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:7px 11px;font-size:.85rem;white-space:nowrap}
+  .back:hover{color:var(--text);border-color:var(--accent)}
+  h1{font-size:1.3rem;margin:0}
+  .sub{color:var(--muted);font-size:.82rem;margin-top:1px}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 20%,transparent)}
+  .dot.bad{background:var(--bad);box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 20%,transparent)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .card.wide{grid-column:1 / -1}
+  .card h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.13em;color:var(--muted);margin:0 0 12px;font-weight:650}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:0}
+  .row .name{font-weight:600;font-size:.9rem}
+  .row .meta{color:var(--muted);font-size:.76rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .bar{height:7px;border-radius:6px;background:var(--panel2);overflow:hidden;margin-top:6px;border:1px solid var(--line)}
+  .bar > i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fb950,#d29922 70%,#f85149);transition:width .4s ease}
+  .badge{font-size:.7rem;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .badge.on{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+  .badge.off{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+  .btn{font:inherit;font-size:.85rem;font-weight:600;border-radius:10px;padding:9px 14px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;transition:.15s}
+  .btn:hover{border-color:var(--accent)}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .btn.danger{background:color-mix(in srgb,var(--bad) 12%,var(--panel));border-color:color-mix(in srgb,var(--bad) 45%,var(--line));color:var(--bad)}
+  .btn.danger:hover{background:color-mix(in srgb,var(--bad) 20%,var(--panel))}
+  .btn.small{padding:5px 10px;font-size:.76rem;border-radius:8px}
+  .gauges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;justify-items:center;align-items:center}
+  .card.system{display:flex;flex-direction:column}
+  .card.system .gauges{flex:1;align-content:center}
+  @property --p{syntax:"<number>";inherits:false;initial-value:0}
+  .donut{--p:0;--gc:var(--accent);width:88px;height:88px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--gc) calc(var(--p)*1%), var(--panel2) 0);transition:--p .6s ease}
+  .donut.mem{--gc:var(--accent2)}
+  .donut.temp{--gc:var(--ok)}
+  .donut.up{--gc:#2dd4bf}
+  .donut > div{width:66px;height:66px;border-radius:50%;background:var(--panel);display:grid;place-items:center;text-align:center;padding:2px}
+  .donut strong{font-size:1.05rem;display:block;line-height:1.05}
+  .donut.up strong{font-size:.82rem;line-height:1.1}
+  .donut.up.cycling{animation:uptime-spin 6s linear infinite}
+  @keyframes uptime-spin{from{--p:0}to{--p:100}}
+  .donut span{font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  table{width:100%;border-collapse:collapse;font-size:.83rem;table-layout:fixed}
+  th:nth-child(1),td:nth-child(1){width:54px}
+  th:nth-child(2),td:nth-child(2){width:88px}
+  th:nth-child(3),td:nth-child(3){width:62px}
+  th:nth-child(4),td:nth-child(4){width:62px}
+  th:nth-child(6),td:nth-child(6){width:72px}
+  th{text-align:left;color:var(--muted);font-weight:600;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;padding:0 8px 8px}
+  td{padding:8px;border-top:1px solid var(--line);vertical-align:middle}
+  td.num{font-family:ui-monospace,Menlo,Consolas,monospace;text-align:right;white-space:nowrap}
+  td.cmd{max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+  .muted{color:var(--muted)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .hint{color:var(--muted);font-size:.76rem;margin:10px 0 0}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .topbar .title{font-size:.95rem;font-weight:650}
+  .topbar .actions{margin:0}
+  .btn.urgent{animation:pulse 2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bad) 55%,transparent)}70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .logbox{white-space:pre-wrap;word-break:break-word;max-height:52vh;overflow:auto;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;margin:0}
+  .modal .box.log{max-width:760px}
+  .net-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+  .net-head .name{font-weight:650;font-size:.95rem}
+  .net-head .meta{color:var(--muted);font-size:.76rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .net-rates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .nr{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-width:0}
+  .nr .dir{display:block;color:var(--muted);font-size:.68rem;text-transform:uppercase;letter-spacing:.09em}
+  .nr strong{display:block;font-size:1.2rem;font-family:ui-monospace,Menlo,Consolas,monospace;margin:3px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nr small{color:var(--muted);font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .nr.down strong{color:var(--accent)}
+  .nr.up strong{color:var(--ok)}
+  .net-foot{margin-top:11px;color:var(--muted);font-size:.76rem;display:flex;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+  .server{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .server h2{margin-bottom:4px}
+  .server p{margin:0}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 16px;box-shadow:0 12px 30px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.2s;max-width:min(640px,90vw);font-size:.86rem;z-index:50}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.ok{border-color:color-mix(in srgb,var(--ok) 50%,var(--line))}
+  .toast.bad{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;place-items:center;padding:18px;z-index:40}
+  .modal.open{display:grid}
+  .modal .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:420px;width:100%;padding:20px}
+  .modal h3{margin:0 0 8px;font-size:1.05rem}
+  .modal p{margin:0 0 14px;color:var(--muted);font-size:.86rem}
+  .modal input{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--text);font:inherit;padding:10px 12px;outline:none}
+  .modal input:focus{border-color:var(--bad)}
+  .modal .actions{justify-content:flex-end}
+  .overlay{position:fixed;inset:0;background:var(--bg);display:none;place-items:center;z-index:60;text-align:center;padding:20px}
+  .overlay.on{display:grid}
+  .spinner{width:42px;height:42px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);margin:0 auto 14px;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (max-width:900px){
+    .gauges{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:760px){
+    .wrap{padding:20px 14px 48px}
+    .grid{grid-template-columns:1fr}
+    header{gap:10px}
+    .authnote{display:none}
+    .topbar{align-items:stretch}
+    .topbar .actions{width:100%}
+    .topbar .actions .btn{flex:1 1 0}
+    .card{padding:13px}
+    .donut{width:84px;height:84px}
+    .donut > div{width:62px;height:62px}
+    table{font-size:.78rem}
+    td.cmd{max-width:130px}
+    th:nth-child(2),td:nth-child(2),
+    th:nth-child(4),td:nth-child(4){display:none}
+    th,td{padding:6px 4px}
+    .nr strong{font-size:1.05rem}
+    .net-head{flex-wrap:wrap}
+    .modal .box{padding:16px}
+  }
+  @media (max-width:380px){
+    .net-rates{grid-template-columns:1fr}
+    .topbar .actions{flex-direction:column}
+    .topbar .actions .btn{width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="left">
+      <a class="back" href="/">← Serviços</a>
+      <div>
+        <h1>Painel</h1>
+        <div class="sub"><span class="dot" id="dot"></span><span id="conn">conectando…</span> · <span id="host">RaspHub</span></div>
+      </div>
+    </div>
+    <span class="muted authnote" style="font-size:.78rem">área restrita · sessão com senha</span>
+  </header>
+
+  <div class="grid">
+    <section class="card wide topbar">
+      <div>
+        <div class="title">Ações rápidas <span class="badge off" id="reboot-badge" style="display:none">reboot pendente</span></div>
+        <div class="muted" id="topdisk" style="font-size:.78rem">—</div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btn-reconnect">⟳ Reconectar discos</button>
+        <button class="btn danger" id="btn-reboot">⏻ Reiniciar servidor</button>
+      </div>
+    </section>
+
+    <section class="card wide">
+      <h2>Discos</h2>
+      <div id="disks"></div>
+      <div class="actions">
+        <button class="btn small" id="btn-log" disabled>Ver último log</button>
+        <span class="hint">Use <b>Corrigir NTFS</b> em cada disco USB se a montagem falhar por sujeira.</span>
+      </div>
+    </section>
+
+    <section class="card system">
+      <h2>Sistema</h2>
+      <div class="gauges">
+        <div class="donut" id="cpu-donut" title="Uso de CPU"><div><strong id="cpu-pct">—</strong><span>CPU</span></div></div>
+        <div class="donut mem" id="mem-donut" title="Uso de memória"><div><strong id="mem-pct">—</strong><span>RAM</span></div></div>
+        <div class="donut temp" id="temp-donut" title="Temperatura (anel 0–100 °C)"><div><strong id="temp-val">—</strong><span>°C</span></div></div>
+        <div class="donut up" id="up-donut" title="Uptime"><div><strong id="up-val">—</strong><span>uptime</span></div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Rede</h2>
+      <div class="net-head">
+        <div><span class="name" id="ifname">—</span> <span class="meta" id="ifaddr"></span></div>
+        <span class="badge" id="ifstate">—</span>
+      </div>
+      <div class="net-rates">
+        <div class="nr down">
+          <span class="dir">↓ Recebendo</span>
+          <strong id="rx-rate">—</strong>
+          <small id="rx-total">—</small>
+        </div>
+        <div class="nr up">
+          <span class="dir">↑ Enviando</span>
+          <strong id="tx-rate">—</strong>
+          <small id="tx-total">—</small>
+        </div>
+      </div>
+      <div class="net-foot"><span id="iflink">—</span><span id="ifextra"></span></div>
+    </section>
+
+    <section class="card wide">
+      <h2>Processos com mais CPU</h2>
+      <table>
+        <thead>
+          <tr><th>PID</th><th>Usuário</th><th>CPU</th><th>Mem</th><th>Comando</th><th></th></tr>
+        </thead>
+        <tbody id="procs"><tr><td colspan="6" class="muted">carregando…</td></tr></tbody>
+      </table>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h3>Reiniciar o servidor?</h3>
+    <p>Isso derruba Pi-hole, mídia, Portainer e o acesso SSH. Digite <b>REINICIAR</b> para confirmar.</p>
+    <input id="confirm" placeholder="REINICIAR" autocomplete="off" autocapitalize="characters">
+    <div class="actions">
+      <button class="btn" id="cancel">Cancelar</button>
+      <button class="btn danger" id="do-reboot" disabled>Reiniciar agora</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="repair-modal">
+  <div class="box">
+    <h3>Corrigir NTFS?</h3>
+    <p id="repair-text" style="color:var(--text)"></p>
+    <p>Os containers que usam o disco serão parados, o disco será desmontado, o comando <b>ntfsfix -d</b> será executado e o disco será montado de novo. Isso pode interromper reproduções e transferências.</p>
+    <p style="color:var(--warn)">Use quando o disco não monta por “sujeira”/volume dirty. O ntfsfix limpa o bit de sujeira; não substitui um chkdsk completo no Windows.</p>
+    <div class="actions">
+      <button class="btn" id="repair-cancel">Cancelar</button>
+      <button class="btn danger" id="do-repair">Corrigir agora</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="log-modal">
+  <div class="box log">
+    <h3>Log da operação</h3>
+    <pre class="logbox" id="log-pre"></pre>
+    <div class="actions">
+      <button class="btn" id="log-close">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div>
+    <div class="spinner"></div>
+    <div style="font-weight:600">Reiniciando o servidor…</div>
+    <div class="muted" style="font-size:.85rem;margin-top:4px">A página vai ficar indisponível. Volte em ~1 minuto.</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var timer = null;
+  var busy = false;
+  var lastLog = "";
+
+  function setLog(text) {
+    lastLog = text || "";
+    $("btn-log").disabled = !lastLog;
+  }
+  function showLog(text) {
+    if (!text) return;
+    $("log-pre").textContent = text;
+    $("log-modal").classList.add("open");
+  }
+
+  function bytes(n) {
+    if (!n && n !== 0) return "—";
+    var u = ["B", "KB", "MB", "GB", "TB"], i = 0;
+    while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+    return n.toFixed(n >= 100 || i === 0 ? 0 : 1) + " " + u[i];
+  }
+  function rate(n) {
+    if (!n && n !== 0) return "—";
+    var u = ["B/s", "KB/s", "MB/s", "GB/s"], i = 0;
+    while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+    return n.toFixed(n >= 100 || i === 0 ? 0 : 1) + " " + u[i];
+  }
+  function link(speed) {
+    if (!speed) return "—";
+    return speed >= 1000 ? (speed / 1000) + " Gbps" : speed + " Mbps";
+  }
+  function uptime(s) {
+    s = Math.floor(s || 0);
+    var d = Math.floor(s / 86400); s %= 86400;
+    var h = Math.floor(s / 3600); s %= 3600;
+    var m = Math.floor(s / 60);
+    return (d ? d + "d " : "") + h + "h " + m + "m";
+  }
+  function uptimeShort(s) {
+    s = Math.floor(s || 0);
+    var d = Math.floor(s / 86400);
+    var h = Math.floor((s % 86400) / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    if (d) return d + "d " + h + "h";
+    if (h) return h + "h " + m + "m";
+    return m + "m";
+  }
+  function esc(t) {
+    return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function toast(msg, kind) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.className = "toast show " + (kind || "");
+    clearTimeout(t._h);
+    t._h = setTimeout(function () { t.className = "toast"; }, 4500);
+  }
+  function setConn(ok) {
+    $("dot").className = "dot" + (ok ? "" : " bad");
+    $("conn").textContent = ok ? "online" : "sem conexão";
+  }
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = { "X-Painel": "1" };
+    if (opts.body) headers["Content-Type"] = "application/json";
+    return fetch("/painel/api/" + path, {
+      method: opts.method || "GET",
+      headers: headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      cache: "no-store",
+      credentials: "same-origin"
+    }).then(function (r) {
+      if (!r.ok) {
+        return r.text().then(function (t) {
+          var msg = t;
+          try { msg = JSON.parse(t).error || t; } catch (e) {}
+          throw new Error(msg || ("HTTP " + r.status));
+        });
+      }
+      return r.json();
+    });
+  }
+
+  function renderDisks(list) {
+    var html = "";
+    var usb = 0, usbOn = 0;
+    list.forEach(function (d) {
+      var pct = d.mounted ? (d.percent || 0) : 0;
+      var isUsb = !!d.repair;
+      if (isUsb) { usb++; if (d.mounted) usbOn++; }
+      var size = d.mounted
+        ? bytes(d.used) + " usados · " + bytes(d.free) + " livres de " + bytes(d.total)
+        : "não montado (" + (d.device || "sem device") + ")";
+      html += '<div class="row" style="display:block">' +
+        '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">' +
+          '<div><span class="name">' + esc(d.label) + '</span> <span class="meta">' + esc(d.mount) + '</span></div>' +
+          '<div style="display:flex;align-items:center;gap:8px">' +
+            '<span class="badge ' + (d.mounted ? "on" : "off") + '">' + (d.mounted ? pct + "%" : "offline") + '</span>' +
+            (isUsb ? '<button class="btn small danger" data-repair="' + esc(d.mount) + '" data-label="' + esc(d.label) + '">Corrigir NTFS</button>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="meta" style="margin-top:5px">' + esc(size) + '</div>' +
+      '</div>';
+    });
+    $("disks").innerHTML = html;
+    $("topdisk").textContent = usb ? (usbOn + "/" + usb + " discos montados") : "";
+  }
+
+  function renderNet(list) {
+    var it = (list || [])[0];
+    if (!it) {
+      $("ifname").textContent = "—";
+      $("ifaddr").textContent = "";
+      $("ifstate").textContent = "sem dados";
+      $("ifstate").className = "badge off";
+      $("rx-rate").textContent = "—";
+      $("tx-rate").textContent = "—";
+      $("rx-total").textContent = "—";
+      $("tx-total").textContent = "—";
+      $("iflink").textContent = "—";
+      $("ifextra").textContent = "";
+      return;
+    }
+    $("ifname").textContent = it.name;
+    $("ifaddr").textContent = it.ipv4 && it.ipv4.length ? it.ipv4[0] : "sem IPv4";
+    var up = it.state === "up";
+    $("ifstate").textContent = up ? "link ativo" : (it.state || "?");
+    $("ifstate").className = "badge " + (up ? "on" : "off");
+    $("rx-rate").textContent = rate(it.rx_rate);
+    $("tx-rate").textContent = rate(it.tx_rate);
+    $("rx-total").textContent = "total " + bytes(it.rx_total);
+    $("tx-total").textContent = "total " + bytes(it.tx_total);
+    $("iflink").textContent = link(it.speed);
+    $("ifextra").textContent = (list.length > 1 ? list.length + " interfaces · " : "") + "atualiza a cada 5s";
+  }
+
+  function renderStatus(s) {
+    setConn(true);
+    $("host").textContent = s.host;
+
+    var rb = s.reboot || {};
+    var pending = !!rb.pending;
+    $("reboot-badge").style.display = pending ? "" : "none";
+    $("btn-reboot").classList.toggle("urgent", pending);
+    $("btn-reboot").textContent = pending ? "⏻ Reiniciar servidor (pendente)" : "⏻ Reiniciar servidor";
+    $("reboot-badge").title = pending && rb.reasons && rb.reasons.length ? "Motivo: " + rb.reasons.join(", ") : "";
+
+    renderDisks(s.disks);
+    renderNet(s.net);
+    $("cpu-donut").style.setProperty("--p", s.cpu.percent);
+    $("cpu-pct").textContent = s.cpu.percent.toFixed(0) + "%";
+    $("cpu-donut").title = s.cpu.cores + " núcleos · carga " + s.cpu.load.join(" / ");
+    $("mem-donut").style.setProperty("--p", s.mem.percent);
+    $("mem-pct").textContent = s.mem.percent.toFixed(0) + "%";
+    $("mem-donut").title = bytes(s.mem.used) + " de " + bytes(s.mem.total) + " em uso";
+
+    var temp = s.temp == null ? null : Number(s.temp);
+    $("temp-val").textContent = temp == null ? "—" : Math.round(temp);
+    $("temp-donut").style.setProperty("--p", temp == null ? 0 : Math.max(0, Math.min(100, temp)));
+    $("temp-donut").style.setProperty("--gc", "var(--" + (temp == null ? "ok" : temp >= 75 ? "bad" : temp >= 60 ? "warn" : "ok") + ")");
+    $("temp-donut").title = temp == null ? "temperatura indisponível" : temp.toFixed(1) + " °C";
+
+    var week = 7 * 86400;
+    var cycling = s.uptime >= week;
+    $("up-donut").classList.toggle("cycling", cycling);
+    if (!cycling) {
+      $("up-donut").style.setProperty("--p", Math.min(100, (s.uptime / week) * 100));
+    }
+    $("up-val").textContent = uptimeShort(s.uptime);
+    $("up-donut").title = "ligado há " + uptime(s.uptime) + (cycling ? " · anel em ciclo contínuo" : "");
+
+    var rows = "";
+    (s.processes || []).forEach(function (p) {
+      rows += "<tr>" +
+        "<td class='num'>" + p.pid + "</td>" +
+        "<td>" + esc(p.user) + "</td>" +
+        "<td class='num'>" + p.cpu.toFixed(1) + "%</td>" +
+        "<td class='num'>" + p.mem.toFixed(1) + "%</td>" +
+        "<td class='cmd' title='" + esc(p.cmd) + "'>" + esc(p.comm) + " · " + esc(p.cmd) + "</td>" +
+        "<td><button class='btn small danger' data-pid='" + p.pid + "' data-comm='" + esc(p.comm) + "'>Matar</button></td>" +
+      "</tr>";
+    });
+    $("procs").innerHTML = rows || "<tr><td colspan='6' class='muted'>nenhum processo</td></tr>";
+  }
+
+  function refresh() {
+    return api("status").then(renderStatus).catch(function (e) {
+      setConn(false);
+    });
+  }
+
+  $("procs").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button[data-pid]");
+    if (!b || busy) return;
+    var pid = b.dataset.pid, comm = b.dataset.comm;
+    if (!confirm("Encerrar o processo " + comm + " (PID " + pid + ")?\n\nO processo recebe SIGTERM e pode ser reiniciado automaticamente.")) return;
+    busy = true; b.disabled = true;
+    api("process/kill", { method: "POST", body: { pid: Number(pid) } })
+      .then(function (r) {
+        toast(r.terminated ? "PID " + r.pid + " (" + r.comm + ") encerrado." : "Sinal enviado; o processo ainda existe.", r.terminated ? "ok" : "");
+      })
+      .catch(function (e) { toast("Falha: " + e.message, "bad"); })
+      .finally(function () { busy = false; refresh(); });
+  });
+
+  $("btn-reconnect").addEventListener("click", function () {
+    if (busy) return;
+    busy = true;
+    var b = this; b.disabled = true;
+    api("disks/reconnect", { method: "POST" })
+      .then(function (r) {
+        setLog(r.log);
+        var ok = r.results.every(function (x) { return x.ok && x.active; });
+        var txt = r.results.map(function (x) {
+          return x.mount + ": " + (x.action) + " " + (x.ok ? "ok" : "falhou") + (x.active ? "" : " (não montado)");
+        }).join(" · ");
+        toast(txt, ok ? "ok" : "bad");
+        if (!ok) showLog(r.log);
+      })
+      .catch(function (e) { toast("Falha: " + e.message, "bad"); })
+      .finally(function () { busy = false; b.disabled = false; refresh(); });
+  });
+
+  $("btn-log").addEventListener("click", function () { showLog(lastLog); });
+  $("log-close").addEventListener("click", function () { $("log-modal").classList.remove("open"); });
+
+  var repairTarget = null, repairLabel = "";
+  $("disks").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button[data-repair]");
+    if (!b || busy) return;
+    repairTarget = b.dataset.repair;
+    repairLabel = b.dataset.label;
+    $("repair-text").textContent = "Disco: " + repairLabel + " (" + repairTarget + ")";
+    $("repair-modal").classList.add("open");
+  });
+  $("repair-cancel").addEventListener("click", function () { $("repair-modal").classList.remove("open"); });
+  $("do-repair").addEventListener("click", function () {
+    if (!repairTarget || busy) return;
+    var mount = repairTarget, label = repairLabel;
+    $("repair-modal").classList.remove("open");
+    busy = true; this.disabled = true;
+    toast("Corrigindo " + label + "…", "");
+    api("disks/repair", { method: "POST", body: { mount: mount } })
+      .then(function (r) {
+        setLog(r.log);
+        if (r.error) {
+          toast("Falha: " + r.error, "bad");
+        } else if (r.ok) {
+          toast("NTFS corrigido e disco montado.", "ok");
+        } else {
+          toast("NTFS corrigido, mas o disco não montou.", "bad");
+        }
+        showLog(r.log);
+      })
+      .catch(function (e) { toast("Falha: " + e.message, "bad"); })
+      .finally(function () { busy = false; $("do-repair").disabled = false; refresh(); });
+  });
+
+  var modal = $("modal");
+  $("btn-reboot").addEventListener("click", function () {
+    $("confirm").value = "";
+    $("do-reboot").disabled = true;
+    modal.classList.add("open");
+    $("confirm").focus();
+  });
+  $("cancel").addEventListener("click", function () { modal.classList.remove("open"); });
+  $("confirm").addEventListener("input", function () {
+    $("do-reboot").disabled = this.value.trim().toUpperCase() !== "REINICIAR";
+  });
+  $("do-reboot").addEventListener("click", function () {
+    if (this.disabled) return;
+    modal.classList.remove("open");
+    $("overlay").classList.add("on");
+    api("reboot", { method: "POST" }).catch(function () {});
+  });
+
+  refresh();
+  function loop() {
+    clearInterval(timer);
+    timer = setInterval(function () {
+      if (!document.hidden && !busy) refresh();
+    }, 5000);
+  }
+  loop();
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) refresh(); });
+})();
+</script>
+</body>
+</html>

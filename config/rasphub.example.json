@@ -1,0 +1,28 @@
+{
+  "portal": {
+    "port": 80
+  },
+  "pihole": {
+    "enabled": true,
+    "web_port": 8089
+  },
+  "disks": [
+    { "mount": "/", "label": "Sistema", "repair": false },
+    { "mount": "/mnt/usb1", "label": "Fotos", "unit": "mnt-usb1.mount", "repair": true },
+    { "mount": "/mnt/usb2", "label": "Moviez", "unit": "mnt-usb2.mount", "repair": true }
+  ],
+  "panel": {
+    "protected_processes": [
+      "systemd",
+      "systemd-journald",
+      "systemd-logind",
+      "systemd-udevd",
+      "sshd",
+      "dockerd",
+      "containerd",
+      "containerd-shim",
+      "dbus-daemon",
+      "pihole-FTL"
+    ]
+  }
+}

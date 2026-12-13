@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Set the RaspHub panel password (nginx basic auth).
+# Usage: sudo rasphub-senha [user]   (default: admin)
+set -euo pipefail
+
+USER_NAME="${1:-admin}"
+HTPASSWD="/etc/rasphub/htpasswd"
+CONTAINER="${RASPHUB_CONTAINER:-rasphub-portal}"
+
+if [[ ! -f "$HTPASSWD" ]]; then
+  install -m 640 /dev/null "$HTPASSWD"
+fi
+
+read -rsp "Password for '${USER_NAME}': " P1; echo
+read -rsp "Confirm password: " P2; echo
+if [[ "$P1" != "$P2" ]]; then
+  echo "Passwords do not match." >&2
+  exit 1
+fi
+if [[ -z "$P1" ]]; then
+  echo "Empty password is not allowed." >&2
+  exit 1
+fi
+
+HASH="$(printf '%s\n' "$P1" | openssl passwd -6 -stdin)"
+
+# Write through the existing inode: the file is bind-mounted into the container.
+TMP="$(mktemp)"
+if [[ -s "$HTPASSWD" ]]; then
+  grep -v "^${USER_NAME}:" "$HTPASSWD" > "$TMP" || true
+fi
+printf '%s:%s\n' "$USER_NAME" "$HASH" >> "$TMP"
+cat "$TMP" > "$HTPASSWD"
+rm -f "$TMP"
+
+# uid/gid 101 is the nginx user in the official nginx:alpine image.
+chown root:101 "$HTPASSWD" 2>/dev/null || true
+chmod 640 "$HTPASSWD"
+
+docker exec "$CONTAINER" nginx -s reload >/dev/null 2>&1 || true
+echo "Password set for '${USER_NAME}'. Open http://$(hostname).local/painel/"
